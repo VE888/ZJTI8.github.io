@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>ZJTI 8型人格测试 | 湛江旅行人格分析</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js 雷达图 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- React 18 + ReactDOM + Babel -->
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body {
+            background: linear-gradient(145deg, #f5f9ff 0%, #eef2fa 100%);
+            font-family: system-ui, 'Segoe UI', 'PingFang SC', Roboto, 'Noto Sans', sans-serif;
+        }
+        .fade-in { animation: fadeIn 0.35s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .radio-card { transition: all 0.2s ease; }
+        .fallback-card {
+            background: linear-gradient(135deg, #fff6e5, #ffe8d4);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root" class="container mx-auto px-4 py-5 max-w-2xl"></div>
+
+    <script type="text/babel">
+        // ======================= 图片路径配置 =======================
+        // 请将8张图片命名为 HWBW.jpg, YRCM.jpg, KGZJ.jpg, GFJQ.jpg, MYYS.jpg, SGLR.jpg, EMDS.jpg, TZBW.jpg
+        // 并放置在与本HTML文件同级的 "images" 文件夹下
+        const IMAGE_BASE_PATH = "./images/";
+        const getPersonalityImage = (key) => `${IMAGE_BASE_PATH}${key}.jpg`;
+
+        // ======================= 8型人格数据（含详细旅游路线攻略）=======================
+        const PERSONALITIES = {
+            HWBW: {
+                key: 'HWBW', nameZh: '🏄 海王本王', nameEn: '🌊 Wave Master',
+                tagZh: '不是渣男，是真·爱海如命', tagEn: 'Not a player, just ocean-obsessed',
+                mottoZh: '湛江的海岸线就是我的鱼塘', mottoEn: 'Zhanjiang\'s coastline is my playground',
+                spotsZh: '金沙湾 · 特呈岛赶海 · 东海岛人龙舞', spotsEn: 'Jinsha Bay · Tèchéng Island · Donghai Island Dragon Dance',
+                tipsZh: '10-3月最佳，共享电单车别骑太浪', tipsEn: 'Best Oct-Mar, don\'t ride e-scooters too wildly',
+                color: '#0ea5e9',
+                routeZh: `【海王专属3日路线】
+🌊 Day1：金沙湾踏浪+沙滩露营 → 傍晚渔港公园看日落
+🦀 Day2：特呈岛赶海挖蛤蜊+抓螃蟹 → 岛上渔家乐吃海鲜
+🐉 Day3：东海岛体验人龙舞文化 → 龙海天沙滩冲浪
+💡 攻略：穿防滑溯溪鞋，带赶海小铲子；10-3月风浪小，共享电单车注意电量。`,
+                routeEn: `【Wave Master 3-Day Route】
+Day1: Jinsha Bay surfing + beach camping → Sunset at Yugang Park
+Day2: Tèchéng Island clam digging & crabbing → Seafood feast
+Day3: Donghai Island Dragon Dance experience → Longhaitian surfing`
+            },
+            YRCM: {
+                key: 'YRCM', nameZh: '⛰️ 野人出没', nameEn: '🌿 Wild Explorer',
+                tagZh: '专挑没信号的地方钻', tagEn: 'Zero signal, pure adventure',
+                mottoZh: '硇洲岛的火山岩是我快乐老家', mottoEn: 'Naozhou volcano rocks = my happy cave',
+                spotsZh: '硇洲岛 · 徐闻珊瑚礁 · 高桥红树林', spotsEn: 'Naozhou Isle · Xuwen Coral Reef · Gaoqiao Mangrove',
+                tipsZh: '防滑鞋+离线地图，别真变野人', tipsEn: 'Anti-slip shoes + offline maps, stay human',
+                color: '#16a34a',
+                routeZh: `【野人探险3日路线】
+🌋 Day1：硇洲岛火山岩海岸徒步（那晏海石滩）→ 灯塔打卡 → 住岛上民宿
+🪸 Day2：徐闻珊瑚礁自然保护区浮潜（需预约）→ 南极村艺术家部落
+🌿 Day3：高桥红树林生态栈道徒步 → 观鸟+挖泥虫
+💡 攻略：务必穿高帮防滑鞋+长裤，下载离线地图，带足饮用水和干粮。`,
+                routeEn: `【Wild Explorer 3-Day】
+Day1: Naozhou volcanic coast hiking + lighthouse → homestay
+Day2: Xuwen Coral Reef snorkeling → Antarctic Village art tribe
+Day3: Gaoqiao Mangrove boardwalk hiking + birdwatching`
+            },
+            KGZJ: {
+                key: 'KGZJ', nameZh: '📜 考古专家', nameEn: '🏛️ Heritage Hunter',
+                tagZh: '走哪挖哪，老街墙皮都想抠', tagEn: 'Digging stories behind bricks',
+                mottoZh: '每一块骑楼砖都有它的故事', mottoEn: 'Every Qilou brick tells a tale',
+                spotsZh: '赤坎老街 · 遂溪醒狮 · 雷州石狗', spotsEn: 'Chikan Old St · Suixi Lion Dance · Leizhou Stone Dogs',
+                tipsZh: '提前查民俗排期，别对着假文物磕头', tipsEn: 'Check folk event dates, don\'t bow to fakes',
+                color: '#d97706',
+                routeZh: `【考古专家2日深度路线】
+🏛️ Day1：赤坎老街（广州湾商会旧址、静园、水仙庙）→ 本利士多 → 晚上老街夜市
+🦁 Day2：遂溪醒狮文化园（看表演+体验）→ 雷州博物馆看石狗群像
+💡 攻略：提前关注“赤坎老街”公众号获取导览图；民俗表演多在周末或节庆。`,
+                routeEn: `【Heritage Hunter 2-Day】
+Day1: Chikan Old Street historical buildings + night market
+Day2: Suixi Lion Dance cultural park + Leizhou Stone Dogs museum`
+            },
+            GFJQ: {
+                key: 'GFJQ', nameZh: '🦪 干饭机器', nameEn: '🍜 Food Devourer',
+                tagZh: '胃是512G的，请直接倒', tagEn: '512GB stomach, feed me',
+                mottoZh: '生蚝的蒜香是我的起床铃', mottoEn: 'Garlic oyster = alarm clock',
+                spotsZh: '绿林路生蚝街 · 东风市场 · 巫记鸡饭店', spotsEn: 'Oyster St · Dongfeng Market · Wuji Chicken',
+                tipsZh: '空腹来，问清加工费，别撑到扶墙', tipsEn: 'Come hungry, check fees',
+                color: '#dc2626',
+                routeZh: `【干饭机器3日吃遍湛江】
+🦪 Day1：绿林路生蚝街（蒜蓉/原味烧蚝）→ 谢龙美食店湿辣牛肉
+🐔 Day2：东风海鲜市场自选海鲜加工 → 巫记鸡饭店白切鸡+虾饼
+🍜 Day3：赤坎老街水井头早餐（海鲜捞粉）→ 榕树湾牛腩粉 → 张廖饼家
+💡 攻略：空腹前往，每样点小份；东风市场加工费约10-15元/斤。`,
+                routeEn: `【Food Devourer 3-Day】
+Day1: Lülin Rd Oyster Street → Xielong spicy beef
+Day2: Dongfeng Market seafood + Wuji Chicken rice
+Day3: Old street breakfast (seafood noodles) + beef brisket noodles`
+            },
+            MYYS: {
+                key: 'MYYS', nameZh: '🌿 摸鱼养生', nameEn: '😌 Zen Sloth',
+                tagZh: '主打一个躺平，发呆一整天', tagEn: 'Master of lying flat',
+                mottoZh: '红树林的潮汐是我的白噪音', mottoEn: 'Mangrove tides = white noise',
+                spotsZh: '高桥红树林 · 霞山栈道 · 特呈岛古树', spotsEn: 'Gaoqiao Mangrove · Xiashan Boardwalk · Tèchéng Ancient Tree',
+                tipsZh: '清晨/黄昏去，带防蚊液+躺椅', tipsEn: 'Dawn/dusk, repellent+chair',
+                color: '#65a30d',
+                routeZh: `【摸鱼养生2日躺平路线】
+🌳 Day1：霞山观海栈道漫步 → 海滨公园草坪躺平看书 → 下午茶（喜盈门糖水）
+🦥 Day2：高桥红树林吊床午睡+听潮汐 → 特呈岛古树下发呆
+💡 攻略：必带防蚊液、折叠躺椅、蓝牙音箱；清晨或黄昏人少更惬意。`,
+                routeEn: `【Zen Sloth 2-Day】
+Day1: Xiashan coastal boardwalk stroll → park lawn relaxing
+Day2: Gaoqiao Mangrove hammock nap + Tèchéng ancient tree meditation`
+            },
+            SGLR: {
+                key: 'SGLR', nameZh: '🍍 水果猎人', nameEn: '🍍 Fruit Hunter',
+                tagZh: '见不得水果在树上多待一秒', tagEn: 'Can\'t stand fruits on trees',
+                mottoZh: '菠萝、红橙、荔枝，通通到我嘴里来', mottoEn: 'Pineapple, orange, lychee to my mouth',
+                spotsZh: '菠萝的海 · 廉江红橙园 · 遂溪火龙果田', spotsEn: 'Pineapple Ocean · Lianjiang Orange Orchard · Suixi Pitaya Farm',
+                tipsZh: '按季节出动（3-5月菠萝/11-1月红橙），自驾+剪刀', tipsEn: 'Seasonal raids, car+scissors',
+                color: '#eab308',
+                routeZh: `【水果猎人3日追果路线】
+🍍 Day1：徐闻“菠萝的海”七彩田园采摘菠萝（3-5月最佳）→ 尝鲜菠萝炒冰
+🍊 Day2：廉江红橙园（11-1月）现摘红橙 → 杨桃沟吃杨桃
+🔥 Day3：遂溪火龙果田（6-10月）夜间赏火龙果花+采摘
+💡 攻略：自驾出行，自带剪刀和手套；提前联系果园开放时间。`,
+                routeEn: `【Fruit Hunter 3-Day】
+Day1: Xuwen "Pineapple Ocean" harvest (Mar-May)
+Day2: Lianjiang red orange orchard (Nov-Jan)
+Day3: Suixi pitaya farm night blossom viewing`
+            },
+            EMDS: {
+                key: 'EMDS', nameZh: '🌅 emo大师', nameEn: '🌇 Sunset Philosopher',
+                tagZh: '看日落不是矫情，是哲学', tagEn: 'Sunset gazing = philosophy',
+                mottoZh: '每一场晚霞都是一次灵魂拷问', mottoEn: 'Every sunset is soul interrogation',
+                spotsZh: '南极村灯楼角 · 硇洲岛灯塔 · 海湾大桥', spotsEn: 'Antarctic Village Lighthouse · Naozhou Lighthouse · Bay Bridge',
+                tipsZh: '查好日落时间，带折叠椅和纸巾（怕你哭）', tipsEn: 'Check sunset time, chair & tissues',
+                color: '#8b5cf6',
+                routeZh: `【emo大师3日追日落路线】
+🌅 Day1：南极村灯楼角（中国大陆最南端）看海上日落 → 住艺术家部落民宿
+🗼 Day2：硇洲岛灯塔观景台等夕阳 → 火山岩海岸听浪
+🌉 Day3：海湾大桥桥底公园看城市日落 → 金沙湾夜景
+💡 攻略：每天查好日落时间（天气APP），带折叠椅、蓝牙音箱和纸巾（可能会哭）。`,
+                routeEn: `【Sunset Philosopher 3-Day】
+Day1: Antarctic Village lighthouse sunset
+Day2: Naozhou lighthouse sunset + volcanic coast
+Day3: Bay Bridge park sunset + Jinsha Bay night view`
+            },
+            TZBW: {
+                key: 'TZBW', nameZh: '🧭 特种兵王', nameEn: '⚡ Elite Trooper',
+                tagZh: '来都来了，全部拿下，一个不落', tagEn: 'Conquer every spot',
+                mottoZh: '湛江八面，我面面俱到', mottoEn: 'Eight facets, I own them all',
+                spotsZh: '金沙湾 · 赤坎老街 · 菠萝的海 · 绿林路生蚝街', spotsEn: 'Jinsha Bay · Chikan St · Pineapple Ocean · Oyster St',
+                tipsZh: '安排3-4天，市区+徐闻/硇洲岛二选一，别贪心猝死', tipsEn: 'Plan 3-4 days, city + Xuwen/Naozhou, avoid burnout',
+                color: '#ec489a',
+                routeZh: `【特种兵王3日极限打卡】
+⚡ Day1：金沙湾（06:00）→ 赤坎老街（09:00）→ 菠萝的海（13:00车程2h）→ 绿林路生蚝街（19:00）
+⚡ Day2：特呈岛赶海（早班船）→ 霞山观海长廊 → 东风市场海鲜 → 海湾大桥夜景
+⚡ Day3：硇洲岛火山海岸+灯塔（需早起坐船）→ 返程市区买手信
+💡 攻略：租车自驾最效率，提前买好早班船票，每天只睡5小时但注意安全。`,
+                routeEn: `【Elite Trooper 3-Day Extreme】
+Day1: Jinsha Bay(6am)→Chikan St→Pineapple Ocean→Oyster St
+Day2: Tèchéng Island→Xiashan gallery→Dongfeng Market→Bay Bridge
+Day3: Naozhou volcano+ lighthouse→ back to city`
+            }
+        };
+
+        // ======================= 16道题目 =======================
+        const QUESTIONS = [
+            { id:1, zh:"我宁愿放弃其他所有活动，也要在湛江的海边光脚踩浪花、堆沙堡。", en:"I'd give up all else to walk barefoot on waves and build sandcastles.", type:"HWBW" },
+            { id:2, zh:"对我来说，赶海挖蛤蜊、抓螃蟹的乐趣远超逛任何博物馆。", en:"Digging clams and crabs is far more fun than any museum.", type:"HWBW" },
+            { id:3, zh:"硇洲岛那些没有路标的火山岩海岸，比金沙湾更让我兴奋。", en:"The unmarked volcanic coast of Naozhou excites me more than Jinsha Bay.", type:"YRCM" },
+            { id:4, zh:"旅行中迷路也没关系，我反而期待发现地图上不标注的渔村小径。", en:"Getting lost is fine; I look forward to discovering unmarked fishing trails.", type:"YRCM" },
+            { id:5, zh:"我愿意花半天时间研究赤坎老街每一栋骑楼的建筑细节和历史。", en:"I'd spend half a day studying every Qilou building detail in Chikan Old Street.", type:"KGZJ" },
+            { id:6, zh:"雷州石狗和遂溪醒狮这类传统文化，是我来湛江的主要理由。", en:"Leizhou Stone Dogs and Suixi Lion Dance are my main reasons to visit Zhanjiang.", type:"KGZJ" },
+            { id:7, zh:"我可以为了吃一顿正宗白切鸡或蒜蓉生蚝，专门坐几小时车。", en:"I'd take hours of transport just for authentic white-cut chicken or garlic oysters.", type:"GFJQ" },
+            { id:8, zh:"湛江旅行中，东风海鲜市场比任何沙滩都更吸引我。", en:"Dongfeng Seafood Market attracts me more than any beach.", type:"GFJQ" },
+            { id:9, zh:"我理想的湛江午后，是躺在红树林栈道的阴凉处吹风听鸟叫。", en:"My ideal afternoon is lying on a mangrove boardwalk, listening to birds.", type:"MYYS" },
+            { id:10, zh:"如果住宿能看到海，我愿意在房间里躺一整天不出门。", en:"If accommodation has sea view, I'd stay in bed all day.", type:"MYYS" },
+            { id:11, zh:"我会根据菠萝或红橙的成熟季节，专门调整去湛江的时间。", en:"I adjust my travel season based on pineapple or red orange harvest.", type:"SGLR" },
+            { id:12, zh:"亲手从树上摘下水果并当场吃掉，是旅行中最快乐的时刻。", en:"Picking fruit from a tree and eating it right away is the happiest travel moment.", type:"SGLR" },
+            { id:13, zh:"我会提前查好湛江当天的日落时间，准时赶到灯楼角或海边等待。", en:"I check sunset time and arrive early at Dengloujiao or coast.", type:"EMDS" },
+            { id:14, zh:"坐在海边礁石上看晚霞慢慢消失，对我来说是一种重要的精神体验。", en:"Watching sunset fade from coastal rocks is a vital spiritual experience.", type:"EMDS" },
+            { id:15, zh:"我希望在一天内同时完成金沙湾、赤坎老街、菠萝的海和生蚝街的打卡。", en:"I want to hit Jinsha Bay, Chikan Street, Pineapple Ocean and Oyster Street in one day.", type:"TZBW" },
+            { id:16, zh:"旅行中哪怕凌晨五点起床，只要能把所有著名景点走完我就觉得值。", en:"Even waking up at 5 AM, it's worth it if I can finish all famous spots.", type:"TZBW" }
+        ];
+
+        const OPTIONS = [
+            { value:-2, labelZh:"非常反对", labelEn:"Strongly Disagree" },
+            { value:-1, labelZh:"反对", labelEn:"Disagree" },
+            { value:0, labelZh:"一般", labelEn:"Neutral" },
+            { value:1, labelZh:"赞同", labelEn:"Agree" },
+            { value:2, labelZh:"非常赞同", labelEn:"Strongly Agree" }
+        ];
+
+        const computeScores = (answers) => {
+            let scores = { HWBW:0, YRCM:0, KGZJ:0, GFJQ:0, MYYS:0, SGLR:0, EMDS:0, TZBW:0 };
+            QUESTIONS.forEach((q, idx) => { scores[q.type] += answers[idx] ?? 0; });
+            return scores;
+        };
+        const getDominantPersonality = (scores) => {
+            let maxKey = null, maxVal = -Infinity;
+            for (const [k,v] of Object.entries(scores)) if (v > maxVal) { maxVal = v; maxKey = k; }
+            return maxKey;
+        };
+        const normalizeScores = (scores) => {
+            const maxPossible = { HWBW:4, YRCM:4, KGZJ:4, GFJQ:4, MYYS:4, SGLR:4, EMDS:4, TZBW:4 };
+            const minPossible = { HWBW:-4, YRCM:-4, KGZJ:-4, GFJQ:-4, MYYS:-4, SGLR:-4, EMDS:-4, TZBW:-4 };
+            const norm = {};
+            for (let key of Object.keys(scores)) {
+                let percent = ((scores[key] - minPossible[key]) / (maxPossible[key] - minPossible[key])) * 100;
+                norm[key] = Math.min(100, Math.max(0, percent));
+            }
+            return norm;
+        };
+
+        const speakText = (text, lang = 'zh-CN') => {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = lang; utter.rate = 0.9;
+            window.speechSynthesis.speak(utter);
+        };
+
+        // ======================= 分页问卷组件 =======================
+        const QuestionnairePage = ({ page, total, answer, onAnswer, onNext, onPrev, lang, speakQuestion, progress }) => {
+            const q = QUESTIONS[page];
+            return (
+                <div className="fade-in">
+                    <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl p-6 border border-white/60">
+                        <div className="flex justify-between items-center mb-4">
+                            <span className="bg-sky-100 text-sky-700 px-3 py-1 rounded-full text-sm">{lang === 'zh' ? `第 ${page+1} / ${total} 题` : `Q${page+1}/${total}`}</span>
+                            <button onClick={() => speakQuestion(page)} className="text-sky-500 hover:text-sky-700 p-2 rounded-full hover:bg-sky-50">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" /></svg>
+                            </button>
+                        </div>
+                        <div className="text-xl md:text-2xl font-semibold text-gray-800 mb-8 leading-relaxed">{lang === 'zh' ? q.zh : q.en}</div>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-10">
+                            {OPTIONS.map(opt => (
+                                <label key={opt.value} className={`flex items-center justify-center gap-2 cursor-pointer bg-white rounded-xl px-3 py-2 border transition-all radio-card ${answer === opt.value ? 'border-sky-400 bg-sky-50 ring-1 ring-sky-200' : 'border-gray-200'}`}>
+                                    <input type="radio" name="q" value={opt.value} checked={answer === opt.value} onChange={() => onAnswer(opt.value)} className="w-4 h-4 accent-sky-500" />
+                                    <span className="text-xs md:text-sm font-medium">{lang === 'zh' ? opt.labelZh : opt.labelEn}</span>
+                                </label>
+                            ))}
+                        </div>
+                        <div className="flex justify-between gap-4">
+                            <button onClick={onPrev} disabled={page === 0} className={`px-5 py-2.5 rounded-full font-medium transition ${page === 0 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{lang === 'zh' ? '← 上一题' : '← Prev'}</button>
+                            {page === total-1 ? (
+                                <button onClick={onNext} className="bg-gradient-to-r from-sky-500 to-indigo-500 text-white px-7 py-2.5 rounded-full font-semibold shadow-md hover:shadow-xl transition transform hover:scale-105">{lang === 'zh' ? '✨ 提交测试' : '✨ Submit'}</button>
+                            ) : (
+                                <button onClick={onNext} disabled={answer === undefined} className={`px-5 py-2.5 rounded-full font-medium transition ${answer === undefined ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-sky-500 text-white hover:bg-sky-600 shadow-md'}`}>{lang === 'zh' ? '下一题 →' : 'Next →'}</button>
+                            )}
+                        </div>
+                    </div>
+                    <div className="flex justify-center mt-6 gap-1.5 flex-wrap">
+                        {Array.from({ length: total }).map((_, i) => (
+                            <div key={i} className={`h-2 rounded-full transition-all duration-300 ${i === page ? 'bg-sky-500 w-6' : (progress[i] !== undefined ? 'bg-sky-200 w-2' : 'bg-gray-300 w-2')}`}></div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // ======================= 结果组件（图片 fallback 优雅降级）=======================
+        const ResultView = ({ result, lang, onRestart }) => {
+            const p = PERSONALITIES[result.personalityKey];
+            const chartRef = React.useRef(null);
+            const [imgError, setImgError] = React.useState(false);
+
+            React.useEffect(() => {
+                if (!p || !result.normScores) return;
+                const canvas = document.getElementById('radarCanvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (chartRef.current) chartRef.current.destroy();
+                const labels = Object.keys(result.normScores).map(k => {
+                    const raw = lang === 'zh' ? PERSONALITIES[k].nameZh : PERSONALITIES[k].nameEn;
+                    return raw.split(' ').slice(1).join(' ') || raw;
+                });
+                chartRef.current = new Chart(ctx, {
+                    type: 'radar',
+                    data: { labels, datasets: [{ label: lang === 'zh' ? '人格倾向指数' : 'Personality Index', data: Object.values(result.normScores), backgroundColor: 'rgba(14,165,233,0.2)', borderColor: '#0ea5e9', borderWidth: 2, pointBackgroundColor: Object.values(PERSONALITIES).map(pc=>pc.color), pointBorderColor: '#fff', pointRadius: 4, fill: true }] },
+                    options: { responsive: true, maintainAspectRatio: true, scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 20 } } } }
+                });
+                return () => { if (chartRef.current) chartRef.current.destroy(); };
+            }, [result, lang]);
+
+            const imageUrl = getPersonalityImage(p.key);
+
+            return (
+                <div className="fade-in bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl p-5 md:p-7 border border-white/60">
+                    {/* 人格图片区域：支持自定义图片，加载失败时显示精美 fallback 卡片 */}
+                    <div className="flex justify-center mb-5">
+                        {!imgError ? (
+                            <img src={imageUrl} alt={p.nameZh} className="w-40 h-40 rounded-2xl object-cover shadow-md border-2 border-white" onError={() => setImgError(true)} />
+                        ) : (
+                            <div className="w-48 h-48 fallback-card flex flex-col items-center justify-center p-3 text-center shadow-lg" style={{ background: `linear-gradient(135deg, ${p.color}20, ${p.color}08)` }}>
+                                <div className="text-4xl mb-1">{p.nameZh.charAt(0)}</div>
+                                <div className="font-bold text-gray-800 text-lg">{lang === 'zh' ? p.nameZh : p.nameEn}</div>
+                                <div className="text-xs text-gray-600 mt-1">“{lang === 'zh' ? p.mottoZh.slice(0, 12) : p.mottoEn.slice(0, 12)}…”</div>
+                                <div className="text-[11px] text-gray-500 mt-2">{lang === 'zh' ? '✨ 可将图片放入 images/' : '✨ Put image in images/'}<br/>{p.key}.jpg</div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="text-center mb-5">
+                        <h3 className="text-3xl font-black" style={{ color: p.color }}>{lang === 'zh' ? p.nameZh : p.nameEn}</h3>
+                        <p className="text-gray-600 mt-1 italic">“{lang === 'zh' ? p.mottoZh : p.mottoEn}”</p>
+                        <div className="inline-block bg-amber-50 px-3 py-1 rounded-full text-sm mt-2">{lang === 'zh' ? p.tagZh : p.tagEn}</div>
+                    </div>
+
+                    <div className="mb-6">
+                        <canvas id="radarCanvas" width="300" height="300" className="w-full max-h-60 mx-auto"></canvas>
+                    </div>
+
+                    <div className="bg-gray-50 rounded-xl p-4 mb-5">
+                        <div className="mb-3"><span className="font-bold text-gray-700">📍 {lang === 'zh' ? '推荐地点' : 'Spots'}</span><br/>{lang === 'zh' ? p.spotsZh : p.spotsEn}</div>
+                        <div><span className="font-bold text-gray-700">💡 {lang === 'zh' ? '旅行贴士' : 'Tips'}</span><br/>{lang === 'zh' ? p.tipsZh : p.tipsEn}</div>
+                    </div>
+
+                    <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl p-4 mb-6 border border-amber-200">
+                        <h4 className="font-bold text-amber-800 text-lg mb-2 flex items-center gap-2">🗺️ {lang === 'zh' ? '专属旅游路线 & 攻略' : 'Personalized Route & Guide'}</h4>
+                        <div className="text-gray-700 whitespace-pre-line text-sm md:text-base">
+                            {lang === 'zh' ? p.routeZh : p.routeEn}
+                        </div>
+                    </div>
+
+                    <div className="text-center">
+                        <button onClick={onRestart} className="text-sm text-gray-500 underline hover:text-gray-800">{lang === 'zh' ? '重新测试' : 'Retake Test'}</button>
+                    </div>
+                </div>
+            );
+        };
+
+        // ======================= 主应用 =======================
+        const App = () => {
+            const [lang, setLang] = React.useState('zh');
+            const [page, setPage] = React.useState(0);
+            const [answers, setAnswers] = React.useState(Array(QUESTIONS.length).fill(undefined));
+            const [result, setResult] = React.useState(null);
+            const [showResult, setShowResult] = React.useState(false);
+
+            const handleAnswer = (val) => { const newA = [...answers]; newA[page] = val; setAnswers(newA); };
+            const goNext = () => {
+                if (page === QUESTIONS.length-1) {
+                    if (answers.some(a => a === undefined)) { alert(lang === 'zh' ? '请完成所有题目' : 'Please answer all'); return; }
+                    const scores = computeScores(answers);
+                    const dominant = getDominantPersonality(scores);
+                    const norm = normalizeScores(scores);
+                    setResult({ personalityKey: dominant, scores, normScores: norm });
+                    setShowResult(true);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    if (answers[page] === undefined) { alert(lang === 'zh' ? '请先回答当前题目' : 'Answer current question'); return; }
+                    setPage(p => p+1);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+            const goPrev = () => { if (page > 0) { setPage(p=>p-1); window.scrollTo({ top:0, behavior:'smooth' }); } };
+            const restart = () => { setAnswers(Array(QUESTIONS.length).fill(undefined)); setPage(0); setShowResult(false); setResult(null); };
+            const speakCurQuestion = (idx) => {
+                const q = QUESTIONS[idx];
+                const txt = lang === 'zh' ? q.zh : q.en;
+                const optStr = OPTIONS.map(o => lang === 'zh' ? o.labelZh : o.labelEn).join('，');
+                speakText(`${lang === 'zh' ? `第${idx+1}题：` : `Q${idx+1}: `}${txt}。${lang === 'zh' ? '选项：' : 'Options: '}${optStr}`, lang === 'zh' ? 'zh-CN' : 'en-US');
+            };
+
+            return (
+                <div className="space-y-5">
+                    <div className="text-center py-3">
+                        <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-sky-600 to-emerald-500 bg-clip-text text-transparent">ZJTI 8型人格</h1>
+                        <p className="text-gray-600 text-sm">{lang === 'zh' ? '发现你的湛江旅行灵魂人格' : 'Discover your Zhanjiang travel soul'}</p>
+                        <div className="flex justify-center gap-3 mt-2">
+                            <button onClick={() => setLang('zh')} className={`px-4 py-1 rounded-full text-sm font-medium transition ${lang === 'zh' ? 'bg-sky-600 text-white shadow' : 'bg-white/70 text-gray-700'}`}>中文</button>
+                            <button onClick={() => setLang('en')} className={`px-4 py-1 rounded-full text-sm font-medium transition ${lang === 'en' ? 'bg-sky-600 text-white shadow' : 'bg-white/70 text-gray-700'}`}>English</button>
+                        </div>
+                    </div>
+                    {!showResult ? (
+                        <QuestionnairePage page={page} total={QUESTIONS.length} answer={answers[page]} onAnswer={handleAnswer} onNext={goNext} onPrev={goPrev} lang={lang} speakQuestion={speakCurQuestion} progress={answers} />
+                    ) : (
+                        result && <ResultView result={result} lang={lang} onRestart={restart} />
+                    )}
+                    <div className="text-center text-gray-400 text-xs py-3">ZJTI 8型人格 · 湛江旅行专属测试 | 语音朗读 | 内置路线攻略</div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
